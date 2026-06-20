@@ -1,0 +1,647 @@
+# DivyaPath AI — Replit Agent Prompt
+## Intelligent Temple, Pilgrimage & Spiritual Learning Platform
+
+---
+
+## 🎯 PROJECT OVERVIEW
+
+Build **DivyaPath AI** — a full-stack, production-ready web application for Hindu temple discovery, pilgrimage planning, mantra learning, AI spiritual assistance, devotional story generation, and sacred art creation.
+
+**Tech Stack:**
+- **Frontend:** Next.js 14 (App Router) + React + TypeScript + Tailwind CSS
+- **Backend:** Node.js + Express (simplified for Replit; mirrors Spring Boot module structure)
+- **Database:** PostgreSQL (Replit PostgreSQL or Neon)
+- **AI Integration:** OpenAI API (GPT-4o for chat/stories), DALL-E 3 (art generation), Whisper (chant analysis)
+- **Auth:** JWT (access 15min + refresh 7 days) + bcrypt
+- **Storage:** Cloudinary or Replit Object Storage (audio, images, documents)
+- **Cache:** In-memory (node-cache) for free tier
+- **Deployment:** Single Replit deployment with both frontend + backend
+
+---
+
+## 🖥️ UI DESIGN REQUIREMENTS (CRITICAL — BUILD THIS BEAUTIFULLY)
+
+This is a **spiritual/devotional platform** targeting Indian users. The UI must feel:
+- **Sacred and premium** — inspired by temple aesthetics
+- **Color palette:** Deep saffron (`#FF6B00`), gold (`#FFD700`), ivory (`#FFF8E7`), deep maroon (`#8B0000`), lotus pink (`#FF9EBC`), peacock teal (`#008080`)
+- **Typography:** Use Google Fonts — `Noto Sans Devanagari` for Sanskrit text, `Poppins` for UI
+- **Icons:** Lucide React icons + custom SVG spiritual symbols (Om ॐ, lotus, diya)
+- **Animations:** Subtle glow effects on cards, smooth transitions, lotus bloom loading spinner
+- **Layout:** Sidebar navigation on desktop, bottom tab bar on mobile — fully responsive
+
+### Required UI Pages (build all of these with full design):
+
+**1. Landing Page (`/`)**
+- Hero section: Full-width gradient banner (saffron→gold) with Om symbol animation
+- Tagline: "Your Divine Journey Begins Here"
+- Feature cards for: Temple Discovery, AI Spiritual Guide, Pilgrimage Planner, Chanting Coach
+- Testimonials section, CTA buttons "Begin Your Journey" + "Explore Temples"
+- Floating diya/flame particle effect
+
+**2. Auth Pages (`/login`, `/register`)**
+- Split screen: left side has temple illustration, right side has form
+- Social login buttons (Google OAuth placeholder)
+- Deity quote rotator in the background
+
+**3. Temple Discovery (`/temples`)**
+- Search bar with filters: State, Deity, Category (Shaiva/Vaishnava/Shakta/Jain/Buddhist)
+- Responsive grid of temple cards with: image, name, location, rating stars, deity
+- Map view toggle (use Leaflet.js with OpenStreetMap — free)
+- Temple Detail page: photo gallery carousel, about, timings, reviews, nearby temples, weather widget, "Plan Pilgrimage" CTA
+
+**4. Pilgrimage Planner (`/pilgrimage`)**
+- "Create New Pilgrimage" wizard: multi-step form (Select temples → Set dates → Transport preference → AI suggestions)
+- My Pilgrimages dashboard with status cards (Planned/Ongoing/Completed)
+- Pilgrimage detail: interactive stop-by-stop route with map, estimated travel time, packing checklist generator
+- AI-suggested pilgrimage routes based on user preferences
+
+**5. Mantra & Sloka Library (`/mantras`)**
+- Searchable library with categories: Ganesh, Shiva, Vishnu, Devi, Universal
+- Mantra card: Sanskrit text + transliteration + meaning + audio play button
+- Favorites collection (saved mantras)
+- "Mantra of the Day" feature on homepage
+
+**6. Chanting Coach (`/chanting`)**
+- Record audio button (Web Audio API)
+- Real-time waveform visualizer during recording
+- After recording: send to Whisper API for transcription → score comparison
+- Score display: Pronunciation score (0–100), rhythm accuracy, feedback tips
+- Chanting history timeline
+
+**7. AI Spiritual Assistant (`/ai-assistant`)**
+- Chat interface like ChatGPT but themed: saffron colors, Om logo as bot avatar
+- System prompt sets AI as a knowledgeable Vedic scholar
+- Conversation history sidebar
+- Quick prompt chips: "Explain Bhagavad Gita 2.47", "What is Dharma?", "Plan my Kashi Yatra"
+- Response includes relevant mantra suggestions and temple links
+
+**8. Story Generator (`/stories`)**
+- Generate devotional stories: select deity + theme + length → AI generates illustrated story
+- Story cards with cover image (DALL-E generated), title, summary
+- Story reader view with chapter navigation
+- Share story button
+
+**9. Art Generator (`/art`)**
+- Prompt input: "Shiva meditating on Mount Kailash, traditional Tanjore style"
+- Style selector: Madhubani, Tanjore, Warli, Miniature, Digital
+- Generated image gallery (user's creations)
+- Download + Share buttons
+- Community gallery showing others' creations
+
+**10. User Dashboard (`/profile`)**
+- Spiritual journey stats: Temples visited, Mantras learned, Chanting sessions, Stories read
+- Achievement badges: "Kashi Pilgrim 🏛️", "Mantra Master 🔔", "Story Seeker 📖"
+- Favorite temples and mantras
+- Edit profile with avatar upload
+
+**11. Admin Dashboard (`/admin`)**
+- Stats cards: Total users, Active today, Temples in DB, AI requests today
+- Data tables: Users management, Temple management (add/edit/delete), Content moderation
+- Charts: User growth (recharts), Feature usage breakdown
+- System health monitor
+
+---
+
+## 🏗️ BACKEND API STRUCTURE
+
+Build a RESTful Express.js API with the following routes:
+
+### Auth (`/api/v1/auth`)
+```
+POST /register      — { name, email, password, phone }
+POST /login         — { email, password } → { accessToken, refreshToken, user }
+POST /refresh       — { refreshToken } → { accessToken }
+POST /logout        — Invalidate refresh token
+POST /forgot-password
+POST /reset-password
+```
+
+### Users (`/api/v1/users`)
+```
+GET  /me            — Get current user profile
+PUT  /me            — Update profile
+GET  /me/favorites  — Get favorite temples/mantras
+POST /me/favorites  — Add favorite
+DELETE /me/favorites/:id
+GET  /me/stats      — Spiritual journey statistics
+```
+
+### Temples (`/api/v1/temples`)
+```
+GET  /              — Search/filter temples (query: search, state, deity, category, page, limit)
+POST /              — [Admin] Create temple
+GET  /:id           — Temple detail
+PUT  /:id           — [Admin] Update temple
+DELETE /:id         — [Admin] Delete temple
+GET  /nearby        — Temples near lat/lng (query params)
+POST /:id/reviews   — Add review { rating, comment }
+GET  /:id/reviews   — Get reviews
+```
+
+### Pilgrimage (`/api/v1/pilgrimages`)
+```
+POST /              — Create pilgrimage plan { name, templeIds, startDate, endDate, transport }
+GET  /my            — User's pilgrimages
+GET  /:id           — Pilgrimage detail with stops
+PUT  /:id           — Update pilgrimage
+DELETE /:id         — Delete pilgrimage
+POST /:id/stops     — Add stop
+PUT  /:id/stops/:stopId
+POST /ai-suggest    — AI suggests pilgrimage based on preferences
+```
+
+### Mantras (`/api/v1/mantras`)
+```
+GET  /              — List with category filter
+GET  /:id           — Mantra detail
+POST /              — [Admin] Create mantra
+GET  /daily         — Mantra of the day
+POST /:id/favorite  — Toggle favorite
+```
+
+### Chanting (`/api/v1/chanting`)
+```
+POST /analyze       — Upload audio → transcribe + score { audioBase64, mantraId }
+GET  /history       — User's chanting sessions
+GET  /history/:id   — Session detail with score breakdown
+```
+
+### AI (`/api/v1/ai`)
+```
+POST /chat          — { message, conversationId? } → { reply, conversationId }
+GET  /conversations — List conversations
+GET  /conversations/:id — Conversation with messages
+POST /stories/generate  — { deity, theme, length } → generated story
+POST /art/generate      — { prompt, style } → image URL
+```
+
+### Files (`/api/v1/files`)
+```
+POST /upload        — Multipart upload → { fileId, url }
+GET  /:id           — File metadata
+DELETE /:id
+```
+
+### Admin (`/api/v1/admin`)
+```
+GET  /dashboard     — Stats overview
+GET  /users         — Paginated user list
+PUT  /users/:id/role — Change user role
+GET  /analytics     — Usage data
+```
+
+---
+
+## 🗄️ DATABASE SCHEMA (PostgreSQL)
+
+```sql
+-- Users
+CREATE TABLE users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password_hash VARCHAR(255),
+  phone VARCHAR(20),
+  avatar_url VARCHAR(500),
+  role VARCHAR(20) DEFAULT 'USER', -- USER, ADMIN, MODERATOR
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE refresh_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  token VARCHAR(500) UNIQUE NOT NULL,
+  expires_at TIMESTAMP NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Temples
+CREATE TABLE temples (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(200) NOT NULL,
+  description TEXT,
+  deity VARCHAR(100),
+  category VARCHAR(50), -- Shaiva, Vaishnava, Shakta, Jain, Buddhist
+  address TEXT,
+  city VARCHAR(100),
+  state VARCHAR(100),
+  pincode VARCHAR(10),
+  latitude DECIMAL(10,8),
+  longitude DECIMAL(11,8),
+  timings JSONB, -- { morning: "6:00-12:00", evening: "4:00-9:00" }
+  entry_fee VARCHAR(100),
+  website VARCHAR(500),
+  phone VARCHAR(50),
+  images JSONB DEFAULT '[]',
+  avg_rating DECIMAL(3,2) DEFAULT 0,
+  review_count INTEGER DEFAULT 0,
+  is_featured BOOLEAN DEFAULT false,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE temple_reviews (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  temple_id UUID REFERENCES temples(id) ON DELETE CASCADE,
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  rating INTEGER CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Pilgrimage
+CREATE TABLE pilgrimage_plans (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  name VARCHAR(200) NOT NULL,
+  description TEXT,
+  start_date DATE,
+  end_date DATE,
+  transport_mode VARCHAR(50),
+  status VARCHAR(20) DEFAULT 'PLANNED', -- PLANNED, ONGOING, COMPLETED
+  ai_suggestions JSONB,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE pilgrimage_stops (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  pilgrimage_id UUID REFERENCES pilgrimage_plans(id) ON DELETE CASCADE,
+  temple_id UUID REFERENCES temples(id),
+  stop_order INTEGER,
+  visit_date DATE,
+  notes TEXT,
+  is_visited BOOLEAN DEFAULT false
+);
+
+-- Mantras
+CREATE TABLE mantras (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title VARCHAR(200) NOT NULL,
+  deity VARCHAR(100),
+  category VARCHAR(100),
+  sanskrit_text TEXT NOT NULL,
+  transliteration TEXT,
+  meaning TEXT,
+  benefits TEXT,
+  audio_url VARCHAR(500),
+  is_daily BOOLEAN DEFAULT false,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE user_favorites (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  item_type VARCHAR(50), -- 'temple', 'mantra', 'story'
+  item_id UUID NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(user_id, item_type, item_id)
+);
+
+-- Chanting
+CREATE TABLE chanting_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  mantra_id UUID REFERENCES mantras(id),
+  audio_url VARCHAR(500),
+  transcription TEXT,
+  score INTEGER,
+  feedback JSONB,
+  duration_seconds INTEGER,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- AI
+CREATE TABLE ai_conversations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  title VARCHAR(200),
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE ai_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id UUID REFERENCES ai_conversations(id) ON DELETE CASCADE,
+  role VARCHAR(20), -- 'user', 'assistant'
+  content TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Stories & Art
+CREATE TABLE stories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  title VARCHAR(300),
+  deity VARCHAR(100),
+  theme VARCHAR(100),
+  content TEXT,
+  cover_image_url VARCHAR(500),
+  is_public BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE art_generations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  prompt TEXT NOT NULL,
+  style VARCHAR(100),
+  image_url VARCHAR(500),
+  is_public BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+```
+
+---
+
+## 🤖 AI INTEGRATION DETAILS
+
+### OpenAI Setup
+```javascript
+// Spiritual Chat — System Prompt
+const SPIRITUAL_SYSTEM_PROMPT = `You are Gurudev, an AI spiritual guide with deep knowledge of:
+- Hindu scriptures: Vedas, Upanishads, Bhagavad Gita, Puranas, Ramayana, Mahabharata
+- Temple traditions, rituals, and sacred geography of India
+- Mantra meanings, pronunciation, and proper usage
+- Pilgrimage routes and their spiritual significance
+- Yoga, meditation, and Ayurveda
+- Jainism, Buddhism, and Sikhism basics
+
+Respond with warmth, wisdom, and reverence. Include relevant Sanskrit shlokas when appropriate.
+Format responses with clear sections. Always be respectful and non-sectarian.`;
+
+// Story Generation Prompt
+const generateStoryPrompt = (deity, theme, length) =>
+  `Write a beautiful devotional story about ${deity} with the theme of "${theme}". 
+   Length: ${length} words. Include: an engaging title, moral lesson, vivid descriptions.
+   Style: Traditional Indian storytelling with modern clarity.`;
+
+// Art Generation Prompt  
+const generateArtPrompt = (userPrompt, style) =>
+  `${userPrompt}, ${style} art style, traditional Indian religious artwork, 
+   vibrant colors, intricate details, sacred symbolism, masterpiece quality, 
+   no text, no watermarks`;
+
+// Chanting Analysis — compare Whisper transcription to mantra text
+const analyzeChanting = (transcription, originalMantra) => {
+  // Compute similarity score using Levenshtein distance
+  // Return score 0-100 + specific feedback
+};
+```
+
+---
+
+## 📁 PROJECT STRUCTURE
+
+```
+divyapath-ai/
+├── client/                          # Next.js Frontend
+│   ├── app/
+│   │   ├── layout.tsx               # Root layout with providers
+│   │   ├── page.tsx                 # Landing page
+│   │   ├── (auth)/
+│   │   │   ├── login/page.tsx
+│   │   │   └── register/page.tsx
+│   │   ├── (dashboard)/
+│   │   │   ├── layout.tsx           # Sidebar + navbar layout
+│   │   │   ├── temples/page.tsx
+│   │   │   ├── temples/[id]/page.tsx
+│   │   │   ├── pilgrimage/page.tsx
+│   │   │   ├── mantras/page.tsx
+│   │   │   ├── chanting/page.tsx
+│   │   │   ├── ai-assistant/page.tsx
+│   │   │   ├── stories/page.tsx
+│   │   │   ├── art/page.tsx
+│   │   │   └── profile/page.tsx
+│   │   └── admin/
+│   │       └── page.tsx
+│   ├── components/
+│   │   ├── ui/                      # Button, Card, Input, Modal, Toast, Badge
+│   │   ├── layout/                  # Navbar, Sidebar, Footer, MobileNav
+│   │   ├── temples/                 # TempleCard, TempleGrid, TempleMap, ReviewForm
+│   │   ├── chanting/                # AudioRecorder, Waveform, ScoreDisplay
+│   │   ├── ai/                      # ChatBubble, ChatInput, ConversationList
+│   │   └── shared/                  # LoadingSpinner, EmptyState, ErrorBoundary
+│   ├── lib/
+│   │   ├── api.ts                   # Axios instance with auth interceptors
+│   │   ├── auth.ts                  # Token management
+│   │   └── utils.ts
+│   ├── hooks/
+│   │   ├── useAuth.ts
+│   │   ├── useTemples.ts
+│   │   └── useChanting.ts
+│   └── types/index.ts
+│
+├── server/                          # Express Backend
+│   ├── src/
+│   │   ├── index.ts                 # Entry point
+│   │   ├── config/
+│   │   │   ├── database.ts          # PostgreSQL connection (pg)
+│   │   │   ├── env.ts               # Environment validation
+│   │   │   └── openai.ts            # OpenAI client
+│   │   ├── middleware/
+│   │   │   ├── auth.ts              # JWT verify middleware
+│   │   │   ├── roleGuard.ts         # Admin/Moderator guard
+│   │   │   ├── rateLimit.ts         # express-rate-limit
+│   │   │   ├── validate.ts          # Zod validation
+│   │   │   └── errorHandler.ts      # Global error handler
+│   │   ├── routes/
+│   │   │   ├── auth.ts
+│   │   │   ├── users.ts
+│   │   │   ├── temples.ts
+│   │   │   ├── pilgrimage.ts
+│   │   │   ├── mantras.ts
+│   │   │   ├── chanting.ts
+│   │   │   ├── ai.ts
+│   │   │   ├── files.ts
+│   │   │   └── admin.ts
+│   │   ├── services/
+│   │   │   ├── authService.ts
+│   │   │   ├── templeService.ts
+│   │   │   ├── aiService.ts         # OpenAI integration
+│   │   │   ├── chantingService.ts   # Whisper + scoring
+│   │   │   └── fileService.ts       # Cloudinary upload
+│   │   └── db/
+│   │       └── schema.sql           # Full schema
+│   └── package.json
+│
+├── .env.example
+├── package.json                     # Root workspace
+└── README.md
+```
+
+---
+
+## 🌱 SEED DATA (Add this on first run)
+
+Seed the database with:
+
+**50 Famous Indian Temples** including (with full details, coordinates, images from Wikimedia):
+- Tirupati Balaji (Andhra Pradesh)
+- Kashi Vishwanath (Varanasi, UP)
+- Golden Temple (Amritsar, Punjab) 
+- Meenakshi Amman (Madurai, Tamil Nadu)
+- Jagannath Puri (Odisha)
+- Kedarnath (Uttarakhand)
+- Badrinath (Uttarakhand)
+- Somnath (Gujarat)
+- Dwarka (Gujarat)
+- Shirdi Sai Baba (Maharashtra)
+- Siddhivinayak (Mumbai)
+- Vaishno Devi (J&K)
+- Ramanathaswamy (Rameswaram, Tamil Nadu)
+- Lingaraj (Bhubaneswar, Odisha)
+- Brihadeeswara (Thanjavur, Tamil Nadu)
+- *(continue for 50 total)*
+
+**30 Essential Mantras** including:
+- Gayatri Mantra (Sanskrit + transliteration + meaning)
+- Mahamrityunjaya Mantra
+- Om Namah Shivaya
+- Hare Krishna Mahamantra
+- Hanuman Chalisa verses
+- Saraswati Vandana
+- Ganesh Shloka
+- *(continue for 30 total)*
+
+---
+
+## ⚙️ ENVIRONMENT VARIABLES
+
+```env
+# Database
+DATABASE_URL=postgresql://user:password@host:5432/divyapath
+
+# Auth
+JWT_SECRET=your-super-secret-jwt-key-min-32-chars
+JWT_ACCESS_EXPIRY=15m
+JWT_REFRESH_EXPIRY=7d
+
+# OpenAI
+OPENAI_API_KEY=sk-...
+
+# Cloudinary (for file storage)
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+
+# App
+NODE_ENV=development
+PORT=5000
+CLIENT_URL=http://localhost:3000
+ALLOWED_ORIGINS=http://localhost:3000
+```
+
+---
+
+## 🚀 DEPLOYMENT CONFIGURATION (Replit)
+
+### `.replit` file:
+```toml
+run = "npm run start"
+[deployment]
+run = ["sh", "-c", "npm run build && npm run start:prod"]
+```
+
+### Root `package.json` scripts:
+```json
+{
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "build": "cd client && npm run build",
+    "start": "cd server && npm start",
+    "db:migrate": "cd server && node src/db/migrate.js",
+    "db:seed": "cd server && node src/db/seed.js"
+  }
+}
+```
+
+### Production setup:
+- Next.js frontend served as static export OR via Next.js server on port 3000
+- Express backend on port 5000
+- Nginx-style routing handled by Express: serve `/api/*` via Express, all other routes serve Next.js
+- Single Replit Deployment URL serves everything
+
+---
+
+## ✅ FEATURES CHECKLIST (Build All)
+
+### Core (Must Have)
+- [ ] User registration + login with JWT
+- [ ] Temple discovery with search, filter, and map view
+- [ ] Temple detail page with gallery and reviews
+- [ ] Pilgrimage planner (create, manage, stop tracking)
+- [ ] Mantra library with audio playback
+- [ ] AI Spiritual Chat (GPT-4o powered)
+- [ ] Story generator (deity + theme → AI story)
+- [ ] Art generator (prompt + style → DALL-E image)
+- [ ] User profile with favorites and stats
+- [ ] Admin dashboard
+
+### Enhanced UX
+- [ ] Animated landing page with sacred aesthetics
+- [ ] Dark mode toggle (night prayer mode — deep blue/gold theme)
+- [ ] Multilingual support toggle (English / Hindi)
+- [ ] PWA manifest for mobile "Add to Home Screen"
+- [ ] Share buttons (WhatsApp, Instagram) for stories and art
+- [ ] Scroll progress indicator on mantra pages
+- [ ] Confetti animation on completing a pilgrimage
+
+### AI Features
+- [ ] Chanting coach with audio recording and Whisper transcription
+- [ ] AI pilgrimage route suggestion based on user preferences
+- [ ] "Ask about this temple" — AI answers temple-specific questions
+- [ ] Mantra recommendation based on user's current mood/need
+
+---
+
+## 📋 IMPLEMENTATION NOTES FOR REPLIT AGENT
+
+1. **Start with the database** — run schema.sql first, then seed data
+2. **Build backend API first** — test all endpoints before frontend
+3. **Use mock data** in frontend while building, swap to real API last
+4. **OpenAI API calls** — implement streaming for chat responses (`stream: true`)
+5. **Audio recording** — use the browser's `MediaRecorder` API, convert to base64 for Whisper
+6. **Temple images** — use Wikipedia/Wikimedia Commons image URLs (free, no CORS issues)
+7. **Map component** — use `react-leaflet` with OpenStreetMap tiles (completely free)
+8. **Error handling** — every API call must have proper error states in UI (loading/error/empty states)
+9. **Mobile first** — all pages must work perfectly on 375px width screens
+10. **Accessibility** — proper aria labels, keyboard navigation, contrast ratios
+
+---
+
+## 🎨 DESIGN SYSTEM (Implement as Tailwind Config)
+
+```javascript
+// tailwind.config.js
+module.exports = {
+  theme: {
+    extend: {
+      colors: {
+        saffron: { 50: '#fff8f0', 500: '#FF6B00', 600: '#e55f00' },
+        gold: { 400: '#FFD700', 500: '#F5C400' },
+        maroon: { 700: '#8B0000', 800: '#6B0000' },
+        lotus: { 300: '#FF9EBC', 500: '#FF6B9D' },
+        teal: { 500: '#008080', 600: '#006666' },
+        ivory: { 50: '#FFF8E7', 100: '#FFF3D4' },
+      },
+      fontFamily: {
+        sans: ['Poppins', 'sans-serif'],
+        devanagari: ['Noto Sans Devanagari', 'sans-serif'],
+        serif: ['Playfair Display', 'serif'],
+      },
+      animation: {
+        'glow': 'glow 2s ease-in-out infinite alternate',
+        'float': 'float 3s ease-in-out infinite',
+        'lotus-bloom': 'lotus-bloom 0.8s ease-out forwards',
+      },
+    },
+  },
+};
+```
+
+---
+
+**Build this complete application end-to-end. Every page must be functional, beautifully designed, and connected to the real backend. This is a production-quality spiritual platform for millions of Indian devotees. Make it exceptional.**
