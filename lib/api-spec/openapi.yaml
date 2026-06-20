@@ -1,22 +1,37 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: DivyaPath AI API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: temples
+    description: Temple discovery
+  - name: pilgrimage
+    description: Pilgrimage planning
+  - name: mantras
+    description: Mantra library
+  - name: ai
+    description: AI spiritual assistant, stories, art
+  - name: favorites
+    description: User favorites
+  - name: admin
+    description: Admin operations
+  - name: openai
+    description: OpenAI chat integration
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +39,1178 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /auth/me/stats:
+    get:
+      operationId: getUserStats
+      tags: [auth]
+      summary: Get user spiritual journey stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserStats"
+
+  # Temples
+  /temples:
+    get:
+      operationId: listTemples
+      tags: [temples]
+      summary: Search and filter temples
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+        - name: deity
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 12
+        - name: featured
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Temple list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TempleListResponse"
+    post:
+      operationId: createTemple
+      tags: [temples]
+      summary: Create temple (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TempleInput"
+      responses:
+        "201":
+          description: Temple created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Temple"
+
+  /temples/{id}:
+    get:
+      operationId: getTemple
+      tags: [temples]
+      summary: Get temple details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Temple detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Temple"
+        "404":
+          description: Not found
+
+  /temples/{id}/reviews:
+    get:
+      operationId: getTempleReviews
+      tags: [temples]
+      summary: Get temple reviews
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TempleReview"
+    post:
+      operationId: addTempleReview
+      tags: [temples]
+      summary: Add review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewInput"
+      responses:
+        "201":
+          description: Review added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TempleReview"
+
+  /temples/featured:
+    get:
+      operationId: getFeaturedTemples
+      tags: [temples]
+      summary: Get featured temples for dashboard
+      responses:
+        "200":
+          description: Featured temples
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Temple"
+
+  # Pilgrimage
+  /pilgrimages:
+    get:
+      operationId: listPilgrimages
+      tags: [pilgrimage]
+      summary: Get user pilgrimages
+      responses:
+        "200":
+          description: Pilgrimages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pilgrimage"
+    post:
+      operationId: createPilgrimage
+      tags: [pilgrimage]
+      summary: Create pilgrimage plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PilgrimageInput"
+      responses:
+        "201":
+          description: Pilgrimage created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pilgrimage"
+
+  /pilgrimages/{id}:
+    get:
+      operationId: getPilgrimage
+      tags: [pilgrimage]
+      summary: Get pilgrimage detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pilgrimage detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pilgrimage"
+    patch:
+      operationId: updatePilgrimage
+      tags: [pilgrimage]
+      summary: Update pilgrimage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PilgrimageUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pilgrimage"
+    delete:
+      operationId: deletePilgrimage
+      tags: [pilgrimage]
+      summary: Delete pilgrimage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  # Mantras
+  /mantras:
+    get:
+      operationId: listMantras
+      tags: [mantras]
+      summary: List mantras
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: deity
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Mantras
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Mantra"
+
+  /mantras/daily:
+    get:
+      operationId: getDailyMantra
+      tags: [mantras]
+      summary: Get mantra of the day
+      responses:
+        "200":
+          description: Daily mantra
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mantra"
+
+  /mantras/{id}:
+    get:
+      operationId: getMantra
+      tags: [mantras]
+      summary: Get mantra detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Mantra
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mantra"
+
+  # AI
+  /ai/conversations:
+    get:
+      operationId: listConversations
+      tags: [ai]
+      summary: List AI conversations
+      responses:
+        "200":
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiConversation"
+    post:
+      operationId: createConversation
+      tags: [ai]
+      summary: Create new conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationInput"
+      responses:
+        "201":
+          description: Conversation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiConversation"
+
+  /ai/conversations/{id}/messages:
+    get:
+      operationId: getConversationMessages
+      tags: [ai]
+      summary: Get conversation messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiMessage"
+    post:
+      operationId: sendMessage
+      tags: [ai]
+      summary: Send message (SSE streaming)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "200":
+          description: SSE stream
+
+  /ai/stories:
+    get:
+      operationId: listStories
+      tags: [ai]
+      summary: List generated stories
+      responses:
+        "200":
+          description: Stories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Story"
+    post:
+      operationId: generateStory
+      tags: [ai]
+      summary: Generate devotional story
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StoryInput"
+      responses:
+        "201":
+          description: Story generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Story"
+
+  /ai/art:
+    get:
+      operationId: listArtworks
+      tags: [ai]
+      summary: List generated artworks
+      responses:
+        "200":
+          description: Artworks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Artwork"
+    post:
+      operationId: generateArt
+      tags: [ai]
+      summary: Generate spiritual art
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArtInput"
+      responses:
+        "201":
+          description: Artwork generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artwork"
+
+  # Favorites
+  /favorites:
+    get:
+      operationId: listFavorites
+      tags: [favorites]
+      summary: Get user favorites
+      responses:
+        "200":
+          description: Favorites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Favorite"
+    post:
+      operationId: addFavorite
+      tags: [favorites]
+      summary: Add to favorites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FavoriteInput"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Favorite"
+
+  /favorites/{id}:
+    delete:
+      operationId: removeFavorite
+      tags: [favorites]
+      summary: Remove favorite
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+
+  # Admin
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin dashboard stats
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/users:
+    get:
+      operationId: listUsers
+      tags: [admin]
+      summary: List all users
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  # OpenAI chat (used for streaming)
+  /openai/conversations:
+    get:
+      operationId: listOpenaiConversations
+      tags: [openai]
+      summary: List OpenAI conversations
+      responses:
+        "200":
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenaiConversation"
+    post:
+      operationId: createOpenaiConversation
+      tags: [openai]
+      summary: Create new OpenAI conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenaiConversationInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiConversation"
+
+  /openai/conversations/{id}/messages:
+    get:
+      operationId: getOpenaiMessages
+      tags: [openai]
+      summary: Get messages in conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenaiMessage"
+    post:
+      operationId: sendOpenaiMessage
+      tags: [openai]
+      summary: Send message (SSE)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendOpenaiMessageInput"
+      responses:
+        "200":
+          description: SSE stream
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    # Auth
+    RegisterInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        phone:
+          type: ["string", "null"]
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [accessToken, user]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: ["string", "null"]
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, name, email, role, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        role:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    UserStats:
+      type: object
+      required: [templesVisited, mantrasLearned, storiesRead, pilgrimages]
+      properties:
+        templesVisited:
+          type: integer
+        mantrasLearned:
+          type: integer
+        storiesRead:
+          type: integer
+        pilgrimages:
+          type: integer
+        artworkCreated:
+          type: integer
+
+    # Temples
+    Temple:
+      type: object
+      required: [id, name, category, state]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        deity:
+          type: ["string", "null"]
+        category:
+          type: string
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        state:
+          type: string
+        pincode:
+          type: ["string", "null"]
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        timings:
+          type: ["string", "null"]
+        entryFee:
+          type: ["string", "null"]
+        website:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        avgRating:
+          type: ["number", "null"]
+        reviewCount:
+          type: integer
+        isFeatured:
+          type: boolean
+        createdAt:
+          type: string
+
+    TempleInput:
+      type: object
+      required: [name, category, state]
+      properties:
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        deity:
+          type: ["string", "null"]
+        category:
+          type: string
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        state:
+          type: string
+        pincode:
+          type: ["string", "null"]
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        timings:
+          type: ["string", "null"]
+        entryFee:
+          type: ["string", "null"]
+        website:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        isFeatured:
+          type: boolean
+
+    TempleListResponse:
+      type: object
+      required: [temples, total, page, limit]
+      properties:
+        temples:
+          type: array
+          items:
+            $ref: "#/components/schemas/Temple"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    TempleReview:
+      type: object
+      required: [id, templeId, userId, rating, createdAt]
+      properties:
+        id:
+          type: string
+        templeId:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: ["string", "null"]
+        rating:
+          type: integer
+        comment:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ReviewInput:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: ["string", "null"]
+
+    # Pilgrimage
+    Pilgrimage:
+      type: object
+      required: [id, userId, name, status, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        startDate:
+          type: ["string", "null"]
+        endDate:
+          type: ["string", "null"]
+        transportMode:
+          type: ["string", "null"]
+        status:
+          type: string
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/PilgrimageStop"
+        createdAt:
+          type: string
+
+    PilgrimageStop:
+      type: object
+      required: [id, pilgrimageId, stopOrder, isVisited]
+      properties:
+        id:
+          type: string
+        pilgrimageId:
+          type: string
+        templeId:
+          type: ["string", "null"]
+        templeName:
+          type: ["string", "null"]
+        stopOrder:
+          type: integer
+        visitDate:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        isVisited:
+          type: boolean
+
+    PilgrimageInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        startDate:
+          type: ["string", "null"]
+        endDate:
+          type: ["string", "null"]
+        transportMode:
+          type: ["string", "null"]
+        templeIds:
+          type: array
+          items:
+            type: string
+
+    PilgrimageUpdate:
+      type: object
+      properties:
+        name:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        status:
+          type: ["string", "null"]
+        startDate:
+          type: ["string", "null"]
+        endDate:
+          type: ["string", "null"]
+        transportMode:
+          type: ["string", "null"]
+
+    # Mantras
+    Mantra:
+      type: object
+      required: [id, title, sanskritText]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        deity:
+          type: ["string", "null"]
+        category:
+          type: ["string", "null"]
+        sanskritText:
+          type: string
+        transliteration:
+          type: ["string", "null"]
+        meaning:
+          type: ["string", "null"]
+        benefits:
+          type: ["string", "null"]
+        audioUrl:
+          type: ["string", "null"]
+        isDaily:
+          type: boolean
+        createdAt:
+          type: string
+
+    # AI Conversations
+    AiConversation:
+      type: object
+      required: [id, userId, title, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        title:
+          type: string
+        createdAt:
+          type: string
+
+    ConversationInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+
+    AiMessage:
+      type: object
+      required: [id, conversationId, role, content, createdAt]
+      properties:
+        id:
+          type: string
+        conversationId:
+          type: string
+        role:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+
+    MessageInput:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    # Stories
+    Story:
+      type: object
+      required: [id, userId, title, deity, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        title:
+          type: string
+        deity:
+          type: string
+        theme:
+          type: ["string", "null"]
+        content:
+          type: ["string", "null"]
+        coverImageUrl:
+          type: ["string", "null"]
+        isPublic:
+          type: boolean
+        createdAt:
+          type: string
+
+    StoryInput:
+      type: object
+      required: [deity, theme]
+      properties:
+        deity:
+          type: string
+        theme:
+          type: string
+        length:
+          type: ["string", "null"]
+
+    # Artwork
+    Artwork:
+      type: object
+      required: [id, userId, prompt, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        prompt:
+          type: string
+        style:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        isPublic:
+          type: boolean
+        createdAt:
+          type: string
+
+    ArtInput:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+        style:
+          type: ["string", "null"]
+
+    # Favorites
+    Favorite:
+      type: object
+      required: [id, userId, itemType, itemId, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        itemType:
+          type: string
+        itemId:
+          type: string
+        createdAt:
+          type: string
+
+    FavoriteInput:
+      type: object
+      required: [itemType, itemId]
+      properties:
+        itemType:
+          type: string
+        itemId:
+          type: string
+
+    # Admin
+    AdminStats:
+      type: object
+      required: [totalUsers, totalTemples, totalMantras, totalStories, totalArtworks]
+      properties:
+        totalUsers:
+          type: integer
+        totalTemples:
+          type: integer
+        totalMantras:
+          type: integer
+        totalStories:
+          type: integer
+        totalArtworks:
+          type: integer
+        activeToday:
+          type: integer
+
+    # OpenAI
+    OpenaiConversation:
+      type: object
+      required: [id, title, createdAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    OpenaiConversationInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+
+    OpenaiMessage:
+      type: object
+      required: [id, conversationId, role, content, createdAt]
+      properties:
+        id:
+          type: string
+        conversationId:
+          type: string
+        role:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+
+    SendOpenaiMessageInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
