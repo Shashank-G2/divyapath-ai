@@ -1,16 +1,12 @@
 import { Router, IRouter } from "express";
 import { db, storiesTable, artGenerationsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import OpenAI from "openai";
 import { GenerateStoryBody, GenerateArtBody } from "@workspace/api-zod";
 import { authMiddleware, type AuthRequest } from "../middlewares/auth";
 import { logger } from "../lib/logger";
+import { createTextCompletion, generateImage } from "../lib/ai-provider";
 
 const router: IRouter = Router();
-
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
 
 // Stories
 router.get("/ai/stories", authMiddleware, async (req: AuthRequest, res): Promise<void> => {
@@ -32,8 +28,7 @@ router.post("/ai/stories", authMiddleware, async (req: AuthRequest, res): Promis
   const wordCount = length === "short" ? 300 : length === "long" ? 800 : 500;
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+    const completion = await createTextCompletion({
       max_tokens: 1500,
       messages: [
         {
@@ -90,15 +85,7 @@ router.post("/ai/art", authMiddleware, async (req: AuthRequest, res): Promise<vo
   const fullPrompt = `${prompt}, ${styleDesc}, vibrant colors, intricate details, sacred symbolism, masterpiece quality, no text, no watermarks`;
 
   try {
-    const response = await openai.images.generate({
-      model: "dall-e-3",
-      prompt: fullPrompt,
-      size: "1024x1024",
-      quality: "standard",
-      n: 1,
-    });
-
-    const imageUrl = (response.data ?? [])[0]?.url ?? null;
+    const imageUrl = await generateImage(fullPrompt);
 
     const [art] = await db.insert(artGenerationsTable).values({
       userId: req.userId!,

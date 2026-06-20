@@ -1,5 +1,4 @@
 import { Router, IRouter } from "express";
-import OpenAI from "openai";
 import { db } from "@workspace/db";
 import { conversations, messages } from "@workspace/db";
 import { eq, asc } from "drizzle-orm";
@@ -11,12 +10,9 @@ import {
 } from "@workspace/api-zod";
 import { authMiddleware, type AuthRequest } from "../middlewares/auth";
 import { logger } from "../lib/logger";
+import { createTextStream } from "../lib/ai-provider";
 
 const router: IRouter = Router();
-
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
 
 const SPIRITUAL_SYSTEM_PROMPT = `You are Gurudev, an AI spiritual guide with deep knowledge of:
 - Hindu scriptures: Vedas, Upanishads, Bhagavad Gita, Puranas, Ramayana, Mahabharata
@@ -122,8 +118,7 @@ router.post("/openai/conversations/:id/messages", authMiddleware, async (req: Au
 
   try {
     let fullResponse = "";
-    const stream = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+    const stream = await createTextStream({
       max_tokens: 2048,
       messages: chatMessages,
       stream: true,
